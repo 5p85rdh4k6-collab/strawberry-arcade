@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>草莓遊戲間</title>
-<meta name="claude:search" content="電腦版小遊戲合集，共 20 款：15 款單人小遊戲（疊高高、2048、踩地雷、貪吃蛇、打磚塊、節奏、1A2B 等）和 5 款棋類（井字棋、五子棋、黑白棋、四子棋、台灣暗棋），棋類可對電腦、兩人同機或和朋友線上連線對戰。用滑鼠和鍵盤操作，輸入關鍵字可以換整頁配色，預設是草莓甜點風。Mini game arcade, casual browser games.">
+<meta name="claude:search" content="電腦版小遊戲合集，共 21 款：15 款單人小遊戲（疊高高、2048、踩地雷、貪吃蛇、打磚塊、節奏、1A2B 等）和 6 款棋類（井字棋、五子棋、黑白棋、四子棋、台灣暗棋、跳棋），棋類可對電腦、兩人同機或和朋友線上連線對戰。用滑鼠和鍵盤操作，輸入關鍵字可以換整頁配色，預設是草莓甜點風。Mini game arcade, casual browser games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&display=swap">
@@ -85,6 +85,11 @@ canvas{display:block;border-radius:14px;touch-action:none;background:var(--soft)
 .xq{--gap:3px;--rad:6px;background:#8a5426;padding:8px;border-radius:12px}.xq button{background:#e9b872}
 .xq span{width:86%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#fff2d6;box-shadow:0 3px 0 #a87a45;color:#241a14}
 .xq .red span{color:#c41e2e}.xq .hid span{background:#a34a35;box-shadow:0 3px 0 #6b2a1c}.xq .on{background:var(--a)}.xq .can{background:#a6d48a}
+.star{display:block;position:relative;aspect-ratio:13/14.3;width:min(100%,560px,calc((100dvh - 250px)*.91));background:#f0d5a0;border-radius:18px}
+.star button{position:absolute;width:7.692%;background:none;border-radius:50%}
+.star button::after{width:86%;background:var(--h,#fff3d6);box-shadow:inset 0 2px 2px #7b4a1f66}
+.star .p1::after{background:radial-gradient(circle at 35% 30%,#ff9aa5,#d3203f 55%);box-shadow:0 2px 2px #0005}.star .p2::after{background:radial-gradient(circle at 35% 30%,#a5ccff,#1f5fc4 55%);box-shadow:0 2px 2px #0005}
+.star .can::after{background:#4fae5f;box-shadow:0 0 0 2px #fff}.star .sel::after{outline:3px solid #2b1a10}.star .last::after{outline:3px solid #2b1a10}.star .from::after{outline:2px dashed #2b1a10}
 .t2048 button{cursor:default}
 /* 連線 */
 #net{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;background:var(--panel);border-radius:14px;padding:6px 8px 6px 14px;font-size:15px}
@@ -328,7 +333,7 @@ G.mole={n:'打地鼠',i:'🔨',tip:'冒出來就打，30 秒。打到炸彈扣 3
  c.cover('打地鼠','小心炸彈','開始',()=>{on=true;pop();clock(c,30,()=>{on=false;good();c.end(`${s} 分`,c.best(s)?'新紀錄！':'')})})}};
 
 /* 連線：PeerJS 配對後點對點直連，房主決定每一局的設定，雙方靠棋步紀錄同步，斷線重連時補齊 */
-const B=['ttt','gomoku','othello','c4','dark'],PRE='strawberry-arcade-',CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const B=['ttt','gomoku','othello','c4','dark','hop'],PRE='strawberry-arcade-',CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>CH[v%CH.length]).join('');
 const seeded=s=>n=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)%n};
 const Net=(()=>{
@@ -429,7 +434,7 @@ function lobby(c,want){c.lobby=true;const d=document.createElement('div');d.clas
   else{d.innerHTML=`<h2>${Net.role==='host'?'正在建立房間…':`正在加入 ${Net.code}…`}</h2><p class="m" role="status"></p><button class="btn sub">取消</button>`;d.querySelector('button').onclick=()=>Net.leave()}
   say(Net.msg)};
  c.onnet()}
-G.net={n:'線上對戰',i:'🌐',tip:'和朋友各用自己的手機或電腦，連線玩五款棋類。一個人建立房間，另一個人用連結或房號加入。',keys:[],run:c=>lobby(c)};
+G.net={n:'線上對戰',i:'🌐',tip:'和朋友各用自己的手機或電腦，連線玩六款棋類。一個人建立房間，另一個人用連結或房號加入。',keys:[],run:c=>lobby(c)};
 
 /* 棋類 */
 const MODE=[['ai','對電腦'],['two','兩人同機'],['net','線上對戰']],BK=[['方向鍵','移動'],['空白鍵／點擊','下棋']];
@@ -498,6 +503,30 @@ G.dark={n:'台灣暗棋',i:'🔺',tip:'先翻棋，第一個翻到的顏色就�
   for(const[a,z]of all(g,k)){const n=[...g],me=VL[g[a].r];n[z]=n[a];n[a]=null;let s=Math.random()*.2-(g[z]?0:.6);if(g[z])s+=VL[g[z].r]*1.5;if(atk(g,a,e))s+=me;if(atk(n,z,e))s-=me;for(const[,q]of all(n,k))if(n[q])s+=.15;
    let dm=99;n.forEach((p,i)=>{if(p&&!p.h&&p.k===e&&beat(n[z],p))dm=Math.min(dm,Math.abs(i%W-z%W)+Math.abs((i/W|0)-(z/W|0)))});s+=.8/dm;if(s>b){b=s;r=[a,z]}}
   if(hid.length&&(b<.35||!r))return hid[R(hid.length)];return r}})}};
+
+G.hop={n:'跳棋',i:'🌟',tip:'把 10 顆棋全部走進對面的角就贏。一次走一格，或隔著一顆棋跳過去，能連跳就一路跳到底。下滿 40 步還有棋留在自己家就算輸。',keys:[['點自己的棋','選取，亮點是能到的地方'],['點亮點','移動（連跳一次到位）'],['方向鍵＋空白鍵','鍵盤操作']],opts:{mode:MODE},run(c){
+ const P=[1,2,3,4,13,12,11,10,9,10,11,12,13,4,3,2,1].flatMap((w,y)=>Array.from({length:w},(_,k)=>[13-w+2*k,y])),at=new Map(P.map(([x,y],i)=>[x+','+y,i])),
+  D=[[2,0],[-2,0],[1,1],[1,-1],[-1,1],[-1,-1]],nx=P.map(([x,y])=>D.map(([a,b])=>at.get((x+a)+','+(y+b))??-1)),
+  dist=P.map(p=>P.map(q=>{const a=Math.abs(p[0]-q[0]),b=Math.abs(p[1]-q[1]);return b+Math.max(0,(a-b)/2)})),
+  /* 各方的目標格，從最深的角排起；紅方由下往上，藍方由上往下 */
+  goal=[,[...Array(10).keys()],[...Array(10).keys()].map(i=>120-i)],inG=[,new Set(goal[1]),new Set(goal[2])];
+ const g=P.map((_,i)=>i<10?2:i>110?1:0),nm=t=>t===1?'紅棋':'藍棋',cnt=[0,0,0],LIM=40;let sel=-1,from=-1,last=-1;
+ const reach=i=>{const r=new Set(),p=g[i],q=[i],seen=new Set([i]);g[i]=0;for(const j of nx[i])if(j>=0&&!g[j])r.add(j);
+  while(q.length){const a=q.pop();for(let d=0;d<6;d++){const m=nx[a][d];if(m<0||!g[m])continue;const z=nx[m][d];if(z>=0&&!g[z]&&!seen.has(z)){seen.add(z);r.add(z);q.push(z)}}}g[i]=p;return[...r]};
+ const all=t=>g.flatMap((v,i)=>v===t?reach(i).map(j=>[i,j]):[]),home=t=>goal[3-t].filter(i=>g[i]===t).length,arr=t=>goal[t].filter(i=>g[i]===t).length;
+ /* 離目標越遠分數越高，落後的棋加重 */
+ const cost=t=>{const e=goal[t].find(i=>g[i]!==t);if(e==null)return-1e4;let s=0;for(let i=0;i<121;i++)if(g[i]===t){if(inG[t].has(i))s+=dist[i][goal[t][0]]*.3;else{const d=dist[i][e];s+=3+d+d*d*.04}}return s+(cnt[t]>12?home(t)*(cnt[t]-12)*.3:0)};
+ const tryM=(m,t,f)=>{g[m[0]]=0;g[m[1]]=t;const v=f();g[m[1]]=0;g[m[0]]=t;return v},best=t=>{let b=1e9,r=null;for(const m of all(t)){const v=tryM(m,t,()=>cost(t));if(v<b){b=v;r=m}}return[b,r]};
+ duel(c,{w:11,h:11,s:52,cls:'star disc',names:nm,move(i,t){
+  if(Array.isArray(i)){sel=i[0];i=i[1]}
+  if(sel>=0&&!g[i]&&reach(sel).includes(i)){g[i]=t;g[sel]=0;from=sel;last=i;sel=-1;cnt[t]++;if(arr(t)===10)return{win:t};if(cnt[t]>=LIM&&home(t))return{win:3-t,note:`${nm(t)}下滿 ${LIM} 步還沒離開家`};if(!all(3-t).length)return{next:t};return cnt[t]>=LIM-12&&home(t)?{note:`${nm(t)}還有 ${home(t)} 顆在家，要在 ${LIM-cnt[t]} 步內離開。輪到${nm(3-t)}`}:{}}
+  if(g[i]===t){sel=sel===i?-1:i;return{next:t}}if(sel>=0){sel=-1;return{next:t}}return false},
+ paint(cs){if(!c.laid){c.laid=1;const f=c.net&&c.away(1);cs.forEach((b,i)=>{const[x,y]=P[i];b.style.left=(f?24-x:x)/26*100+'%';b.style.top=(f?16-y:y)*5.78+'%';b.ariaLabel=`第${(f?16-y:y)+1}排`;if(i<10)b.style.setProperty('--h','#bcd3f2');if(i>110)b.style.setProperty('--h','#f6c0c4')})}
+  const m=sel>=0?reach(sel):[];g.forEach((v,i)=>cs[i].className=(v?'p'+v:m.includes(i)?'can':'')+(i===last?' last':i===from?' from':'')+(i===sel?' sel':''));for(const t of[1,2])c.hud(t===1?'紅抵達':'藍抵達',arr(t))},
+ ai(){const L=all(2).map(m=>[tryM(m,2,()=>cost(2)),m]).sort((a,b)=>a[0]-b[0]).slice(0,12);let b=1e9,r=L[0][1];
+  for(const[v,m]of L){if(v<-999)return m;const s=v*.6+Math.random()*.05+tryM(m,2,()=>{const[o,q]=best(1);return(q?tryM(q,1,()=>best(2)[0]):best(2)[0])-o*.5});if(s<b){b=s;r=m}}return r}});
+ c.key=e=>{const d=DIR[e.code];if(!d)return;const a=[...c.g.children],i=a.indexOf(document.activeElement);if(i<0){a[last<0?60:last].focus();return true}
+  const X=b=>[b.offsetLeft,b.offsetTop],[x,y]=X(a[i]);let k=-1,z=1e9;a.forEach((b,j)=>{const[u,v]=X(b),f=(u-x)*d[0]+(v-y)*d[1],o=Math.abs((u-x)*d[1])+Math.abs((v-y)*d[0]),s=f+o*2;if(f>2&&o<=f&&s<z){z=s;k=j}});if(k>=0)a[k].focus();return true}}};
 
 const li=k=>`<button data-k="${k}"><i>${G[k].i}</i>${G[k].n}</button>`;
 $('#list').innerHTML='<h3>連線</h3>'+li('net')+'<h3>單人</h3>'+Object.keys(G).filter(k=>k!=='net'&&!B.includes(k)).map(li).join('')+'<h3>棋類</h3>'+B.map(li).join('');
