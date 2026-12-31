@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>草莓遊戲間</title>
-<meta name="claude:search" content="電腦版小遊戲合集，共 20 款：15 款單人小遊戲（疊高高、2048、踩地雷、貪吃蛇、打磚塊、節奏、1A2B 等）和 5 款棋類（井字棋、五子棋、黑白棋、四子棋、台灣暗棋），棋類可對電腦或兩人同機。用滑鼠和鍵盤操作，輸入關鍵字可以換整頁配色，預設是草莓甜點風。Mini game arcade, casual browser games.">
+<meta name="claude:search" content="電腦版小遊戲合集，共 20 款：15 款單人小遊戲（疊高高、2048、踩地雷、貪吃蛇、打磚塊、節奏、1A2B 等）和 5 款棋類（井字棋、五子棋、黑白棋、四子棋、台灣暗棋），棋類可對電腦、兩人同機或和朋友線上連線對戰。用滑鼠和鍵盤操作，輸入關鍵字可以換整頁配色，預設是草莓甜點風。Mini game arcade, casual browser games.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@400;700;900&display=swap">
@@ -86,10 +86,21 @@ canvas{display:block;border-radius:14px;touch-action:none;background:var(--soft)
 .xq span{width:86%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#fff2d6;box-shadow:0 3px 0 #a87a45;color:#241a14}
 .xq .red span{color:#c41e2e}.xq .hid span{background:#a34a35;box-shadow:0 3px 0 #6b2a1c}.xq .on{background:var(--a)}.xq .can{background:#a6d48a}
 .t2048 button{cursor:default}
+/* 連線 */
+#net{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;background:var(--panel);border-radius:14px;padding:6px 8px 6px 14px;font-size:15px}
+#net[hidden]{display:none}#net i{width:10px;height:10px;border-radius:50%;background:var(--b)}#net i.up{background:#2f9e58}#net .t{flex:1 1 130px}
+#net .btn{padding:4px 14px}
+.lobby{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;width:min(100%,460px)}
+.lobby h2{font-size:32px;font-weight:900;line-height:1.2}.lobby .big{font-size:20px;min-height:56px;padding-inline:36px}
+.lobby form{display:flex;gap:8px;width:min(100%,300px)}.lobby input{flex:1;width:0;min-height:44px;font-size:18px;text-align:center;border:2px solid var(--soft);border-radius:12px;background:var(--panel);text-transform:uppercase}
+.lobby input::placeholder{text-transform:none}.lobby .m{font-weight:700;min-height:1.5em}
+.code{font-size:56px;font-weight:900;letter-spacing:.14em;margin-right:-.14em;line-height:1;color:var(--a);user-select:all;-webkit-user-select:all}
+.lobby .row{flex-wrap:wrap;justify-content:center}.lobby .row .btn{flex:none;padding-inline:20px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;width:100%}.pick i{font-style:normal;margin-right:8px}
 </style>
 <div id="app">
 <nav id="side"><h1>草莓遊戲間</h1><div id="list"></div></nav>
-<main id="main"><div id="top"><h2 id="name"></h2><div id="hud"></div></div>
+<main id="main"><div id="top"><h2 id="name"></h2><div id="hud"></div></div><div id="net" hidden></div>
 <div id="stage" tabindex="-1"></div><div id="bar"></div></main>
 <aside><section><h3>怎麼玩</h3><p id="tip" style="font-size:15px;margin-bottom:6px"></p><div id="keys"></div><div id="opts"></div>
 <div class="row"><button class="btn" id="re">重新開始</button><button class="btn sub" id="snd"></button></div></section>
@@ -97,7 +108,7 @@ canvas{display:block;border-radius:14px;touch-action:none;background:var(--soft)
 </div>
 <script>
 {
-const $=s=>document.querySelector(s),R=n=>Math.random()*n|0,shuf=a=>{for(let i=a.length;i>1;){const j=R(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
+const $=s=>document.querySelector(s),R=n=>Math.random()*n|0,shuf=(a,r=R)=>{for(let i=a.length;i>1;){const j=r(i--);[a[i],a[j]]=[a[j],a[i]]}return a};
 const LS={get(k,d){try{const v=localStorage.getItem('sbx-'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('sbx-'+k,JSON.stringify(v))}catch{}}};
 /* 風格：底色, 面板, 淺色, 字, 主色, 輔色, 第三色, 主色上的字, 圖案 */
 const T={
@@ -134,11 +145,11 @@ $('#snd').onclick=()=>{snd=!snd;LS.set('snd',snd);drawSnd()};
 /* 遊戲框架 */
 const stage=$('#stage');let cur=null,id;
 const G={};
-function play(k){
+function play(k,m){
  if(cur)cur.dead=true,cur.stop.forEach(f=>f());
  id=k;const g=G[k];LS.set('game',k);stage.innerHTML='';$('#bar').textContent='';$('#hud').innerHTML='';
- const o={};for(const n in g.opts||{})o[n]=LS.get(k+'-'+n,g.opts[n][0][0]);
- const c=cur={dead:false,stop:[],o,el:stage,
+ const o={};for(const n in g.opts||{})o[n]=m?(n==='mode'?'net':m.o[n]):LS.get(k+'-'+n,g.opts[n][0][0]);
+ const c=cur={dead:false,stop:[],o,el:stage,net:m,shuf:m?(r=>a=>shuf(a,r))(seeded(m.seed)):shuf,
   every(ms,f){const t=setInterval(()=>c.dead||f(),ms);c.stop.push(()=>clearInterval(t));return()=>clearInterval(t)},
   after(ms,f){const t=setTimeout(()=>c.dead||f(),ms);c.stop.push(()=>clearTimeout(t));return()=>clearTimeout(t)},
   raf(f){let l=0;const r=t=>{if(c.dead)return;const d=Math.min(.04,l?(t-l)/1000:0);l=t;f(d);requestAnimationFrame(r)};requestAnimationFrame(r)},
@@ -147,24 +158,25 @@ function play(k){
   best(v,low,unit=''){let b=LS.get('best-'+c.bk,null);const nw=v!=null&&(b==null||(low?v<b:v>b));if(nw)LS.set('best-'+c.bk,b=v);c.hud('最佳',b==null?'–':b+unit);return nw},
   say(t){$('#bar').textContent=t},
   cover(t,s,b,f){let v=$('#cover');if(!v){v=document.createElement('div');v.id='cover';stage.append(v)}v.innerHTML='<h2></h2><p></p><button class="btn"></button>';v.children[0].textContent=t;v.children[1].textContent=s;v.children[2].textContent=b+'（空白鍵）';v.hidden=false;c.cv=()=>{v.hidden=true;c.cv=null;stage.focus({preventScroll:true});f()};v.children[2].onclick=e=>{e.stopPropagation();c.cv&&c.cv()}},
-  end(t,s,soft){c.ct=performance.now();if(soft){$('#bar').textContent=t+(s?'　'+s:'');const b=document.createElement('button');b.className='btn';b.textContent='再玩一次（空白鍵）';b.onclick=()=>play(id);$('#bar').append(b);c.cv=()=>play(id)}else c.cover(t,s||'','再玩一次',()=>play(id))},
+  end(t,s,soft){c.ct=performance.now();if(soft){$('#bar').textContent=t+(s?'　'+s:'');const b=document.createElement('button');b.className='btn';b.textContent=c.net?'再來一局（空白鍵）':'再玩一次（空白鍵）';b.onclick=again;$('#bar').append(b);c.cv=again}else c.cover(t,s||'','再玩一次',()=>play(id))},
   canvas(w,h){const v=document.createElement('canvas'),d=Math.min(2,devicePixelRatio||1);v.width=w*d;v.height=h*d;v.style.cssText=`width:min(100%,calc((100dvh - 230px)*${w/h}),${w*1.5}px);min-width:min(100%,260px);aspect-ratio:${w}/${h}`;stage.append(v);const x=v.getContext('2d');x.scale(d,d);x.v=v;x.pos=e=>{const r=v.getBoundingClientRect();return[(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height]};return x},
   grid(n,r,s,cls,f,par=stage){const d=document.createElement('div');d.className='grid '+cls;d.style.cssText=`--n:${n};--r:${r};--s:${s}px`;d.innerHTML='<button></button>'.repeat(n*r);par.append(d);const a=[...d.children];a.forEach((b,i)=>{b.onclick=()=>f(i);b.ariaLabel=`第${(i/n|0)+1}列第${i%n+1}格`});d.n=n;c.g=d;return a}};
  $('#name').textContent=g.n;$('#tip').textContent=g.tip;
- $('#keys').innerHTML=[...g.keys,['R','重新開始']].map(a=>`<div><span>${a[1]}</span><kbd>${a[0]}</kbd></div>`).join('');
+ $('#keys').innerHTML=[...g.keys,...(k==='net'?[]:[['R','重新開始']])].map(a=>`<div><span>${a[1]}</span><kbd>${a[0]}</kbd></div>`).join('');
  $('#opts').innerHTML=Object.entries(g.opts||{}).map(([n,a])=>`<select id="o-${n}" data-n="${n}" aria-label="遊戲選項">${a.map(x=>`<option value="${x[0]}"${x[0]===o[n]?' selected':''}>${x[1]}</option>`).join('')}</select>`).join('');
  document.querySelectorAll('#list button').forEach(b=>b.setAttribute('aria-current',b.dataset.k===k));
- stage.focus({preventScroll:true});g.run(c)}
-$('#opts').onchange=e=>{LS.set(id+'-'+e.target.dataset.n,e.target.value);play(id)};
-$('#re').onclick=()=>play(id);
-$('#list').onclick=e=>{const b=e.target.closest('[data-k]');if(b)play(b.dataset.k)};
+ stage.focus({preventScroll:true});g.run(c);if(Net.role)Net.ui()}
+const again=()=>cur.net?Net.request(id,cur.net.o):play(id);
+$('#opts').onchange=e=>{const n=e.target.dataset.n,v=e.target.value;LS.set(id+'-'+n,v);if(Net.role&&(cur.net?n!=='mode':v==='net')){const s=e.target;cur.net?Net.request(id):Net.open(id);if(s.isConnected)s.value=cur.o[n]}else play(id)};
+$('#re').onclick=again;
+$('#list').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(!Net.role)play(k);else if(k==='net')Net.show();else B.includes(k)?Net.open(k):play(k)};
 const DIR={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1],KeyA:[-1,0],KeyD:[1,0],KeyW:[0,-1],KeyS:[0,1]};
 document.addEventListener('keydown',e=>{
  if(/INPUT|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey||!cur)return;
  const sp=e.code==='Space'||e.code==='Enter',inS=stage.contains(e.target);
  if(sp&&e.target.tagName==='BUTTON'&&!inS)return;
  if(cur.cv&&sp){e.preventDefault();if(!e.repeat&&performance.now()-(cur.ct||0)>450)cur.cv();return}
- if(e.code==='KeyR'){play(id);return}
+ if(e.code==='KeyR'){again();return}
  if(cur.key&&!cur.cv&&cur.key(e)){e.preventDefault();return}
  const d=DIR[e.code];
  if(d&&cur.g){e.preventDefault();const a=[...cur.g.children],i=a.indexOf(document.activeElement),n=cur.g.n;if(i<0)return a[a.length>>1].focus();const x=i%n+d[0],y=(i/n|0)+d[1];if(x>=0&&x<n&&a[y*n+x])a[y*n+x].focus()}
@@ -315,14 +327,120 @@ G.mole={n:'打地鼠',i:'🔨',tip:'冒出來就打，30 秒。打到炸彈扣 3
  const pop=()=>{if(!on)return;const e=u.flatMap((v,i)=>v?[]:[i]);if(e.length){const i=e[R(e.length)],me=Math.random()<.18?2:1,ml=Math.max(520,1100-k*12);set(i,me);c.after(ml,()=>u[i]===me&&set(i,0))}k++;c.after(Math.max(300,680-k*8),pop)};
  c.cover('打地鼠','小心炸彈','開始',()=>{on=true;pop();clock(c,30,()=>{on=false;good();c.end(`${s} 分`,c.best(s)?'新紀錄！':'')})})}};
 
+/* 連線：PeerJS 配對後點對點直連，房主決定每一局的設定，雙方靠棋步紀錄同步，斷線重連時補齊 */
+const B=['ttt','gomoku','othello','c4','dark'],PRE='strawberry-arcade-',CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(v=>CH[v%CH.length]).join('');
+const seeded=s=>n=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)%n};
+const Net=(()=>{
+ const N={role:null,code:'',up:false,m:null,msg:'',inq:null,out:null,want:null};
+ let peer,conn,tok,gtok,gen=0,last=0,dialAt=0,fresh=false,hid=0,lib;
+ const load=()=>lib??=new Promise((ok,no)=>{const s=document.createElement('script');s.src='vendor/peerjs.min.js';s.onload=ok;s.onerror=()=>{lib=null;s.remove();no()};document.head.append(s)});
+ const save=()=>{try{N.role?sessionStorage.setItem('sbx-room',JSON.stringify({role:N.role,code:N.code,tok,gtok,m:N.m})):sessionStorage.removeItem('sbx-room')}catch{}};
+ const send=d=>{try{if(conn&&conn.open)conn.send(d)}catch{}};
+ /* 對方傳來的資料一律先檢查 */
+ const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+ const clean=q=>{if(!q||!B.includes(q.k))return null;const o={},s=G[q.k].opts;for(const n in s)if(n!=='mode')o[n]=(s[n].find(x=>x[0]===q.o?.[n])||s[n][0])[0];return{k:q.k,o}};
+ const cleanM=m=>{const q=clean(m);return q&&typeof m.id==='string'&&int(m.seed,0,2**31)&&int(m.first,1,2)&&Array.isArray(m.score)&&m.score.length===2&&m.score.every(v=>int(v,0,1e6))&&Array.isArray(m.log)&&m.log.length<5000&&m.log.every(v=>int(v,0,999))?{...q,id:m.id.slice(0,20),seed:m.seed,first:m.first,score:[...m.score],log:[...m.log],...(int(m.win,0,2)?{win:m.win}:{})}:null};
+ const optsOf=k=>{const o={};for(const n in G[k].opts)if(n!=='mode')o[n]=LS.get(k+'-'+n,G[k].opts[n][0][0]);return clean({k,o}).o};
+ const same=(a,b)=>a&&b&&a.k===b.k&&JSON.stringify(a.o)===JSON.stringify(b.o);
+ N.me=()=>N.role==='host'?1:2;
+ N.score=()=>{const m=N.m;if(!m)return[0,0];const s=[...m.score];if(m.win)s[(m.win===1?m.first:3-m.first)-1]++;return N.me()===1?s:s.reverse()};
+ N.ui=()=>{save();const e=$('#net');e.hidden=!N.role;if(N.role){
+   const m=N.m,s=N.score(),t=N.inq?`對方想玩${m&&m.k===N.inq.k?'新的一局':''}「${G[N.inq.k].n}」`:N.out?`等對方同意「${G[N.out.k].n}」…`:!cur?.lobby&&N.msg||(N.up?'已連線':m?'對方斷線了，正在重新連線…':N.role==='host'?'等待朋友加入…':'連線中…');
+   e.innerHTML=`<i class="${N.up?'up':''}"></i><b>房間 ${N.code}</b>${m?`<span>你 ${s[0]}：${s[1]} 對手</span>`:''}<span class="t" role="status">${t}</span>`;
+   const b=(x,c,f)=>{const v=document.createElement('button');v.className='btn '+c;v.textContent=x;v.onclick=f;e.append(v)};
+   if(N.inq){b('好','',N.accept);b('不要','sub',()=>{send({t:'no'});N.inq=null;N.ui()})}
+   if(cur&&!cur.net&&id!=='net')b(m?'回到對局':'回到房間','sub',N.show);
+   b('離開','sub',()=>{if(!(N.up&&m&&m.win==null&&m.log.length)||confirm('這局還沒下完，確定離開房間？'))N.leave()})}
+  cur&&!cur.dead&&cur.onnet&&cur.onnet()};
+ N.show=()=>N.m?play(N.m.k,N.m):play('net');
+ const setM=m=>{N.m=m;N.inq=N.out=N.want=null;N.msg='';N.show();N.ui()};
+ /* 房主開新局：先手輪流 */
+ const start=q=>{const p=N.m,s=p?[...p.score]:[0,0];if(p&&p.win)s[(p.win===1?p.first:3-p.first)-1]++;
+  const m={k:q.k,o:q.o,id:rid(8),seed:R(2**31),first:p?3-p.first:1+R(2),score:s,log:[]};send({t:'new',m});setM(m)};
+ const auto=()=>!N.m||!N.m.log.length;
+ N.request=(k,o=optsOf(k))=>{const q={k,o};N.msg='';
+  if(!N.up){if(N.m)N.msg='對方還沒連上，等一下再試';else{N.want=k;play('net')}N.ui();return}
+  if(N.role==='host'&&(auto()||same(N.inq,q)))return start(q);
+  if(N.inq&&same(N.inq,q))return N.accept();
+  N.out=q;send({t:'ask',id:N.m?N.m.id:'',...q});N.ui()};
+ N.open=k=>{const m=N.m;m&&m.k===k&&m.win==null?N.show():N.request(k)};
+ N.accept=()=>{const q=N.inq;if(!q)return;if(N.role==='host')start(q);else{N.inq=null;N.msg='';send({t:'yes'});N.ui()}};
+ N.move=(i,win)=>{const m=N.m;m.log.push(i);if(win!=null)m.win=win;send({t:'mv',id:m.id,n:m.log.length-1,i,win});N.msg='';N.ui()};
+ const merge=q=>{const m=N.m;if(q.log.length>m.log.length){m.log=q.log;m.win=q.win;if(cur.net===m)cur.pull()}};
+ const recv=d=>{last=Date.now();if(!d||typeof d!=='object')return;const m=N.m,host=N.role==='host';
+  if(d.t==='hi'&&host){const q=cleanM(d.m);if(m&&q&&q.id===m.id)merge(q);N.up=true;N.msg='';const w=N.want;send({t:'sync',m:N.m});if(!N.m&&w)start({k:w,o:optsOf(w)});else N.ui()}
+  else if((d.t==='sync'||d.t==='new')&&!host){const q=cleanM(d.m);N.up=true;N.msg='';if(!q){N.m=null;if(cur.net)play('net');N.ui()}else if(m&&q.id===m.id){merge(q);N.ui()}else setM(q)}
+  else if(d.t==='mv'&&m&&d.id===m.id&&d.n===m.log.length&&int(d.i,0,999)){m.log.push(d.i);if(int(d.win,0,2))m.win=d.win;N.msg='';if(cur.net===m)cur.pull();else N.msg=m.win!=null?'這局結束了':'對手下棋了';N.ui()}
+  else if(d.t==='ask'&&d.id===(m?m.id:'')){const q=clean(d);if(!q)return;if(host&&(auto()||same(N.out,q)))start(q);else if(!same(N.out,q)){N.inq=q;beep(600,.12);N.ui()}}
+  else if(d.t==='yes'&&host&&N.out)start(N.out);
+  else if(d.t==='no'){N.out=null;N.msg='對方暫時不想換';N.ui()}
+  else if(d.t==='full'){N.leave('房間已經滿了')}
+  else if(d.t==='bye'){if(host){lost();N.m=N.want=null;gtok=null;N.msg='對方離開了，房間還開著';if(cur.net)play('net');N.ui()}else N.leave('房主關閉了房間')}};
+ const lost=()=>{const c=conn;conn=null;N.up=false;N.inq=N.out=null;dialAt=0;try{c&&c.close()}catch{}};
+ const wire=c=>{c.on('data',d=>c===conn&&recv(d));c.on('close',()=>{if(c===conn){lost();N.ui()}});c.on('error',()=>{})};
+ const dial=()=>{dialAt=Date.now();const c=peer.connect(PRE+N.code,{reliable:true,serialization:'json',metadata:{tok}});if(!c)return;if(conn)try{conn.close()}catch{}conn=c;last=Date.now();wire(c);c.on('open',()=>{if(c===conn){last=Date.now();send({t:'hi',m:N.m})}})};
+ const accept=c=>c.on('open',()=>{const k=String(c.metadata?.tok||'');
+  if(N.up&&k!==gtok){c.send({t:'full'});setTimeout(()=>c.close(),1500);return}
+  const old=conn;conn=c;gtok=k;last=Date.now();try{old&&old.close()}catch{}});
+ const boot=async()=>{const g=++gen;try{peer&&peer.destroy()}catch{}peer=null;
+  try{await load()}catch{if(g===gen){N.msg='連線元件載入失敗，重試中…';N.ui()}return}
+  if(g!==gen||!N.role)return;
+  /* 想用自己的 PeerServer，可在載入前設定 window.SB_PEER={host,port,path,secure} */
+  const p=peer=new Peer(N.role==='host'?PRE+N.code:PRE+'g-'+rid(12),{debug:0,...window.SB_PEER,token:tok});
+  p.on('open',()=>{if(g!==gen)return;fresh=false;N.ready=true;N.msg='';if(N.role==='guest'&&!N.up)dial();N.ui()});
+  p.on('connection',c=>{if(g!==gen||N.role!=='host')return c.close();wire(c);accept(c)});
+  p.on('error',e=>{if(g!==gen)return;
+   if(e.type==='peer-unavailable'){dialAt=Date.now()-9e3;N.msg='還沒找到房間，可能房號打錯，或房主暫時離開頁面。會繼續嘗試'}
+   else if(e.type==='browser-incompatible')return N.leave('這個瀏覽器不支援連線對戰');
+   else if(e.type==='unavailable-id'){if(fresh)N.code=rid(5)}
+   else if(e.type!=='webrtc'&&!N.up)N.msg='連不上配對伺服器，重試中…';
+   N.ui()})};
+ /* 每 3 秒檢查：心跳、重連配對伺服器、重撥 */
+ const tick=()=>{if(!N.role)return;const now=Date.now();
+  if(conn&&N.up){if(now-last>12e3){lost();N.ui()}else send({t:'hb'})}
+  if(!peer){boot();return}
+  if(peer.destroyed)boot();else if(peer.disconnected)peer.reconnect();else if(N.role==='guest'&&!N.up&&peer.open&&now-dialAt>12e3)dial()};
+ setInterval(tick,3e3);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){hid=Date.now();return}if(!N.role)return;if(peer&&Date.now()-hid>5e3&&peer.open)peer.disconnect();tick()});
+ const enter=(role,code,s={})=>{if(N.role)N.leave();Object.assign(N,{role,code,m:cleanM(s.m),msg:'',ready:false});tok=s.tok||rid(12);gtok=s.gtok||null;fresh=!s.tok;boot();N.ui()};
+ N.host=want=>{enter('host',rid(5));N.want=want||null;N.ui()};
+ N.join=s=>{const c=(/([A-Z0-9]{5})\s*$/.exec(String(s).toUpperCase())||[])[1];if(!c){N.msg='房號是 5 個英文或數字';cur?.onnet?.();return}enter('guest',c)};
+ N.leave=why=>{send({t:'bye'});const p=peer;gen++;peer=conn=null;setTimeout(()=>{try{p&&p.destroy()}catch{}},400);Object.assign(N,{role:null,up:false,m:null,inq:null,out:null,want:null,msg:why||''});if(cur&&(cur.net||cur.lobby))play('net');N.ui()};
+ N.link=()=>location.href.split('#')[0]+'#room='+N.code;
+ /* 邀請連結優先，其次恢復重新整理前的房間 */
+ N.init=()=>{const h=/^#room=(\w{5})$/.exec(location.hash);let s;try{s=JSON.parse(sessionStorage.getItem('sbx-room'))}catch{}
+  if(h)history.replaceState(null,'',location.pathname+location.search);
+  if(s&&/^[A-Z0-9]{5}$/.test(s.code)&&(s.role==='host'||s.role==='guest')&&(!h||h[1].toUpperCase()===s.code)){enter(s.role,s.code,s);N.show();return true}
+  if(h){N.join(h[1]);play('net');return true}};
+ addEventListener('hashchange',()=>N.init());
+ return N})();
+
+/* 線上大廳：還沒進房、等人、選遊戲三種畫面 */
+function lobby(c,want){c.lobby=true;const d=document.createElement('div');d.className='lobby';stage.append(d);let sh='';
+ c.onnet=()=>{const st=!Net.role?'idle':Net.up?'pick':Net.role+(Net.ready?'':'0')+Net.code,q=st+Net.msg;if(q===sh)return;const old=d.querySelector('input')?.value||'';sh=q;
+  const say=t=>d.querySelector('.m')&&(d.querySelector('.m').textContent=t);
+  if(st==='idle'){d.innerHTML=`<h2>和朋友線上對戰</h2><p>${want?`開房間玩「${G[want].n}」，`:'開一個房間，'}把連結傳給朋友就能一起玩。</p><button class="btn big">建立房間</button><form><input aria-label="房號" placeholder="輸入房號" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn sub">加入</button></form><p class="m" role="status"></p>`;
+   d.querySelector('input').value=old;d.querySelector('.big').onclick=()=>Net.host(want);d.querySelector('form').onsubmit=e=>{e.preventDefault();Net.join(d.querySelector('input').value)}}
+  else if(st==='pick'){d.innerHTML=`<h2>連上了！</h2><p>選一個遊戲開始，誰選都可以。</p><div class="pick">${B.map(k=>`<button class="btn sub" data-g="${k}"><i>${G[k].i}</i>${G[k].n}</button>`).join('')}</div><p class="m" role="status"></p>`;d.querySelector('.pick').onclick=e=>{const b=e.target.closest('[data-g]');if(b)Net.request(b.dataset.g)}}
+  else if(Net.role==='host'&&Net.ready){d.innerHTML=`<p>房號</p><div class="code">${Net.code}</div><div class="row"><button class="btn">複製邀請連結</button></div><p>朋友打開連結，或在這個網站輸入房號就會加入。<br>等待時請讓這個頁面開著。</p><p class="m" role="status"></p>`;
+   const r=d.querySelector('.row');r.firstChild.onclick=async()=>{try{await navigator.clipboard.writeText(Net.link());say('已複製，貼給朋友吧')}catch{say('沒辦法自動複製，請把房號告訴朋友')}};
+   if(navigator.share){const b=document.createElement('button');b.className='btn sub';b.textContent='分享…';b.onclick=()=>navigator.share({title:'草莓遊戲間',text:`來玩草莓遊戲間！房號 ${Net.code}`,url:Net.link()}).catch(()=>{});r.append(b)}}
+  else{d.innerHTML=`<h2>${Net.role==='host'?'正在建立房間…':`正在加入 ${Net.code}…`}</h2><p class="m" role="status"></p><button class="btn sub">取消</button>`;d.querySelector('button').onclick=()=>Net.leave()}
+  say(Net.msg)};
+ c.onnet()}
+G.net={n:'線上對戰',i:'🌐',tip:'和朋友各用自己的手機或電腦，連線玩五款棋類。一個人建立房間，另一個人用連結或房號加入。',keys:[],run:c=>lobby(c)};
+
 /* 棋類 */
-const MODE=[['ai','對電腦'],['two','兩人同機']],BK=[['方向鍵','移動'],['空白鍵／點擊','下棋']];
-function duel(c,{w,h,s,cls,names,move,paint,ai}){let t=1,done=false;const vs=c.o.mode==='ai';let wins=LS.get('win-'+id,0);if(vs)c.hud('勝場',wins);
- const cs=c.grid(w,h,s,cls,i=>{if(!done&&!(vs&&t===2))go(i)});
- const say=()=>c.say(vs?(t===1?`輪到你（${names(1)}）`:'電腦思考中…'):`輪到${names(t)}`);
- function go(i){const r=move(i,t);if(r===false)return;beep(t===1?460:360,.07);if(r.win!=null){done=true;paint(cs,0);if(vs&&r.win===1){wins++;LS.set('win-'+id,wins);c.hud('勝場',wins)}r.win&&(!vs||r.win===1)?good():bad();c.end(r.win?(vs?(r.win===1?'你贏了！':'電腦獲勝'):`${names(r.win)}獲勝！`):'和局',r.note||'',1);return}
+const MODE=[['ai','對電腦'],['two','兩人同機'],['net','線上對戰']],BK=[['方向鍵','移動'],['空白鍵／點擊','下棋']];
+function duel(c,{w,h,s,cls,names,move,paint,ai}){if(c.o.mode==='net'&&!c.net)return lobby(c,id);
+ let t=1,done=false,at=0,quiet=false;const vs=c.o.mode==='ai',on=c.net,me=on?(on.first===Net.me()?1:2):0;c.away=t=>vs?t===2:on?t!==me:false;let wins=LS.get('win-'+id,0);if(vs)c.hud('勝場',wins);
+ const cs=c.grid(w,h,s,cls,i=>{if(done||c.away(t)||on&&!Net.up)return;go(i,true)});
+ const say=()=>c.say(on?(t===me?`輪到你（${names(t)}）`:`等對手下（${names(t)}）…`):vs?(t===1?`輪到你（${names(1)}）`:'電腦思考中…'):`輪到${names(t)}`);
+ function go(i,mine){const r=move(i,t);if(r===false)return;if(!quiet)beep(t===1?460:360,.07);if(on&&mine){at++;Net.move(i,r.win)}if(r.win!=null){done=true;paint(cs,0);if(vs&&r.win===1){wins++;LS.set('win-'+id,wins);c.hud('勝場',wins)}if(!quiet)r.win&&(on?r.win===me:!vs||r.win===1)?good():bad();c.end(r.win?(on?(r.win===me?'你贏了！':'對手獲勝'):vs?(r.win===1?'你贏了！':'電腦獲勝'):`${names(r.win)}獲勝！`):'和局',r.note||'',1);return}
   t=r.next||3-t;paint(cs,t);if(r.note)c.say(r.note);else say();if(vs&&t===2)c.after(r.note?900:420,()=>{say();go(ai())})}
- paint(cs,t);say()}
+ paint(cs,t);say();
+ if(on){c.pull=()=>{while(!done&&at<on.log.length){const i=on.log[at++];if(i<w*h)go(i)}};quiet=true;c.pull();quiet=false}}
 const lineWin=(g,w,h,i,k)=>{const p=g[i],X=i%w,Y=i/w|0;for(const[a,b]of[[1,0],[0,1],[1,1],[1,-1]]){let n=1;for(const s of[1,-1])for(let j=1;;j++){const x=X+a*s*j,y=Y+b*s*j;if(x<0||y<0||x>=w||y>=h||g[y*w+x]!==p)break;n++}if(n>=k)return true}return false};
 
 G.ttt={n:'井字棋',i:'⭕',tip:'三個連成一線就贏。「無限三子」每方最多 3 子，下第 4 子時最舊的會消失，不會和局。',keys:BK,opts:{rule:[['inf','無限三子'],['std','經典九宮格']],mode:MODE},run(c){
@@ -349,7 +467,7 @@ G.othello={n:'黑白棋',i:'⚪',tip:'夾住對方的棋子就能翻成自己的
  const ab=(g,p,d,a,b)=>{if(!d)return ev(g,p);const m=mv(g,p);if(!m.length)return mv(g,3-p).length?-ab(g,3-p,d-1,-b,-a):ev(g,p)*50;for(const i of m){a=Math.max(a,-ab(ap(g,i,p),3-p,d-1,-b,-a));if(a>=b)break}return a};
  const nm=t=>t===1?'黑棋':'白棋',cn=p=>g.filter(v=>v===p).length;
  duel(c,{w:8,h:8,s:66,cls:'oth disc',names:nm,move(i,t){if(!fl(g,i,t).length)return false;g=ap(g,i,t);last=i;if(mv(g,3-t).length)return{};if(mv(g,t).length)return{next:t,note:`${nm(3-t)}無處可下，${nm(t)}再下一次`};const a=cn(1),b=cn(2);return{win:a>b?1:b>a?2:0,note:`黑 ${a}：白 ${b}`}},
- paint(cs,t){const m=t&&!(c.o.mode==='ai'&&t===2)?mv(g,t):[];g.forEach((v,i)=>cs[i].className=(v?'p'+v:m.includes(i)?'can':'')+(i===last?' last':''));c.hud('黑',cn(1));c.hud('白',cn(2))},
+ paint(cs,t){const m=t&&!c.away(t)?mv(g,t):[];g.forEach((v,i)=>cs[i].className=(v?'p'+v:m.includes(i)?'can':'')+(i===last?' last':''));c.hud('黑',cn(1));c.hud('白',cn(2))},
  ai(){let b=-1e9,r=-1;for(const i of shuf(mv(g,2))){const v=-ab(ap(g,i,2),1,3,-1e9,-b);if(v>b||r<0){b=v;r=i}}return r}})}};
 
 G.c4={n:'四子棋',i:'🔴',tip:'棋子會落到最底下，先連成四個的人贏。',keys:[['1 – 7','投到那一欄'],...BK],opts:{mode:MODE},run(c){
@@ -364,7 +482,7 @@ G.c4={n:'四子棋',i:'🔴',tip:'棋子會落到最底下，先連成四個的�
 
 G.dark={n:'台灣暗棋',i:'🔺',tip:'先翻棋，第一個翻到的顏色就是你的。大吃小，但兵卒能吃將帥、將帥不能吃兵卒；炮包要隔一子才能吃。吃光對方或讓對方無法移動就贏。',keys:[['點暗棋','翻開'],['點自己的棋','選取，再點目的地'],['方向鍵＋空白鍵','鍵盤操作']],opts:{mode:MODE},run(c){
  const NM=[,['','兵','炮','傌','俥','相','仕','帥'],['','卒','包','馬','車','象','士','將']],VL=[0,1,4,2.5,4,5,7,9],W=8,H=4;
- let g=shuf([1,2].flatMap(k=>[7,6,6,5,5,4,4,3,3,2,2,1,1,1,1,1].map(r=>({k,r,h:true})))),co=null,sel=-1,idle=0,last=-1;
+ let g=c.shuf([1,2].flatMap(k=>[7,6,6,5,5,4,4,3,3,2,2,1,1,1,1,1].map(r=>({k,r,h:true})))),co=null,sel=-1,idle=0,last=-1;
  const ad=i=>[i%W>0?i-1:-1,i%W<W-1?i+1:-1,i-W,i+W].filter(j=>j>=0&&j<32),beat=(a,b)=>a.r===7&&b.r===1?false:a.r===1&&b.r===7?true:a.r>=b.r;
  const tg=(g,i)=>{const p=g[i];if(!p||p.h)return[];const o=ad(i).filter(j=>!g[j]||p.r!==2&&!g[j].h&&g[j].k!==p.k&&beat(p,g[j]));if(p.r===2)for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){let x=i%W+a,y=(i/W|0)+b,n=0;while(x>=0&&y>=0&&x<W&&y<H){const q=g[y*W+x];if(q){if(n){if(!q.h&&q.k!==p.k)o.push(y*W+x);break}n=1}x+=a;y+=b}}return o};
  const all=(g,k)=>g.flatMap((p,i)=>p&&!p.h&&p.k===k?tg(g,i).map(j=>[i,j]):[]),atk=(g,i,k)=>all(g,k).some(m=>m[1]===i);
@@ -381,8 +499,8 @@ G.dark={n:'台灣暗棋',i:'🔺',tip:'先翻棋，第一個翻到的顏色就�
    let dm=99;n.forEach((p,i)=>{if(p&&!p.h&&p.k===e&&beat(n[z],p))dm=Math.min(dm,Math.abs(i%W-z%W)+Math.abs((i/W|0)-(z/W|0)))});s+=.8/dm;if(s>b){b=s;r=[a,z]}}
   if(hid.length&&(b<.35||!r))return hid[R(hid.length)];return r}})}};
 
-const B=['ttt','gomoku','othello','c4','dark'],li=k=>`<button data-k="${k}"><i>${G[k].i}</i>${G[k].n}</button>`;
-$('#list').innerHTML='<h3>單人</h3>'+Object.keys(G).filter(k=>!B.includes(k)).map(li).join('')+'<h3>棋類</h3>'+B.map(li).join('');
-setTheme(LS.get('theme','草莓甜點'));const g0=LS.get('game','stack');play(G[g0]?g0:'stack');
+const li=k=>`<button data-k="${k}"><i>${G[k].i}</i>${G[k].n}</button>`;
+$('#list').innerHTML='<h3>連線</h3>'+li('net')+'<h3>單人</h3>'+Object.keys(G).filter(k=>k!=='net'&&!B.includes(k)).map(li).join('')+'<h3>棋類</h3>'+B.map(li).join('');
+setTheme(LS.get('theme','草莓甜點'));const g0=LS.get('game','stack');if(!Net.init())play(G[g0]?g0:'stack');
 }
 </script></body></html>
